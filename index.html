@@ -153,10 +153,20 @@ function label(l, unit) {
 }
 const mapUrl = a => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a);
 
+// 不販售女鞋的門市（key＝Shopline 倉庫名稱）。女鞋商品不顯示這些門市。
+const NO_WOMENS = ['中山店'];
+// 女鞋判斷：商品代碼（網址最後一段）wshoes 開頭；或名稱含「女」且不含「男」（排除男女皆可款）
+function isWomens(p) {
+  const h = String(p.url || '').split('?')[0].replace(/\/+$/, '').split('/').pop().toLowerCase();
+  if (/^w/.test(h) && /shoes/.test(h)) return true;
+  const n = String(p.name || '');
+  return /女/.test(n) && !/男/.test(n);
+}
+
 // 一個尺碼（或無尺碼商品）在各通路的狀態 → [{name, level, store}]
 function places(p, entry) {
   const list = [{ name: '官網', level: entry.online, online: true }];
-  const order = p.store_order || [];
+  const order = (p.store_order || []).filter(n => !(isWomens(p) && NO_WOMENS.includes(n)));
   order.forEach(n => list.push({ name: n, level: entry.stores ? entry.stores[n] : null, store: STORES[n] || { label: n } }));
   const rank = x => (x.online ? 0 : IN(x.level) ? 1 : x.level == null ? 2 : 3);     // 官網先，有貨的店在前，沒貨的在後
   return list.map((x, i) => Object.assign(x, { i })).sort((a, b) => rank(a) - rank(b) || a.i - b.i);
